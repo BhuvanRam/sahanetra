@@ -18,7 +18,7 @@ function readSession(req, config) {
 
 function setSession(res, config, payload) {
   const token = createSessionToken(config.sessionSecret, payload);
-  res.cookie(config.cookieName, token, sessionCookieOptions());
+  res.cookie(config.cookieName, token, sessionCookieOptions(config.cookieSecure || config.tlsEnabled));
   return token;
 }
 
@@ -118,7 +118,7 @@ export function createApp(config) {
   });
 
   app.post("/api/logout", (req, res) => {
-    res.clearCookie(config.cookieName, sessionCookieOptions());
+    res.clearCookie(config.cookieName, sessionCookieOptions(config.cookieSecure || config.tlsEnabled));
     res.json({ ok: true });
   });
 
@@ -321,7 +321,7 @@ export function createApp(config) {
     res.json({ meeting: meeting ? meetings.publicMeeting(meeting, session) : null });
   });
 
-  app.post("/api/session/end", (req, res) => {
+  app.post("/api/session/end", async (req, res) => {
     const session = readSession(req, config);
     if (!requireRole(session, ["teacher"])) {
       sendError(res, 403, "forbidden", "Only the teacher can end the class.");
@@ -333,7 +333,7 @@ export function createApp(config) {
       return;
     }
     const summary = meetings.summaryFromMeeting(ended.meeting);
-    summaries.putJson(`${summary.teacherId}/${summary.id}.json`, summary);
+    await summaries.putJson(`${summary.teacherId}/${summary.id}.json`, summary);
     res.json({ summary });
   });
 
@@ -400,24 +400,24 @@ export function createApp(config) {
     }
   });
 
-  app.get("/api/summaries", (req, res) => {
+  app.get("/api/summaries", async (req, res) => {
     const session = readSession(req, config);
     if (!requireRole(session, ["teacher", "admin"])) {
       sendError(res, 401, "unauthenticated", "Teacher or admin login is required.");
       return;
     }
     const prefix = session.role === "teacher" ? `${session.accountId}/` : "";
-    const records = summaries.listJson(prefix);
+    const records = await summaries.listJson(prefix);
     res.json({ summaries: records });
   });
 
-  app.get("/api/summaries/:id", (req, res) => {
+  app.get("/api/summaries/:id", async (req, res) => {
     const session = readSession(req, config);
     if (!requireRole(session, ["teacher", "admin"])) {
       sendError(res, 401, "unauthenticated", "Teacher or admin login is required.");
       return;
     }
-    const records = summaries.listJson(session.role === "teacher" ? `${session.accountId}/` : "");
+    const records = await summaries.listJson(session.role === "teacher" ? `${session.accountId}/` : "");
     const summary = records.find((item) => item.id === req.params.id);
     if (!summary) {
       sendError(res, 404, "summary_not_found", "No saved summary matches that id.");

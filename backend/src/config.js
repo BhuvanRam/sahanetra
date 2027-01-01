@@ -15,10 +15,11 @@ function readSecretFile(secretsDir, name) {
 
 function readValue(env, secretsDir, name) {
   const fromEnv = env[name];
-  if (typeof fromEnv === "string" && fromEnv.trim() !== "") {
+  if (typeof fromEnv === "string" && fromEnv.trim() !== "" && fromEnv.trim() !== "UNSET") {
     return fromEnv.trim();
   }
-  return readSecretFile(secretsDir, name);
+  const fromFile = readSecretFile(secretsDir, name);
+  return fromFile === "UNSET" ? "" : fromFile;
 }
 
 function account(id, role, username, passwordHash) {
@@ -71,6 +72,11 @@ export function loadConfig(options = {}) {
     backendRoot,
     port: Number(options.port ?? env.PORT ?? 3001),
     storage: readValue(env, secretsDir, "STORAGE") || "local",
+    awsRegion: readValue(env, secretsDir, "AWS_REGION") || "eu-west-2",
+    summariesBucket: readValue(env, secretsDir, "SUMMARIES_BUCKET"),
+    tlsCert: readValue(env, secretsDir, "TLS_CERT"),
+    tlsKey: readValue(env, secretsDir, "TLS_KEY"),
+    cookieSecure: (readValue(env, secretsDir, "COOKIE_SECURE") || "").toLowerCase() === "true",
     dataDir,
     secretsDir,
     sessionSecret,
@@ -82,6 +88,9 @@ export function loadConfig(options = {}) {
     livekitApiKey,
     livekitApiSecret,
     livekitConfigured: Boolean(livekitUrl && livekitApiKey && livekitApiSecret),
+    tlsEnabled: Boolean(
+      (readValue(env, secretsDir, "TLS_CERT") || "") && (readValue(env, secretsDir, "TLS_KEY") || ""),
+    ),
     corsOrigins,
     cookieName: "sahanetra_session",
     now: options.now ?? (() => new Date()),
