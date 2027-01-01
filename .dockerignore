@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/.local
+**/.data
+**/.env
+**/.env.*
+!**/.env.example
+frontend/dist
+infra/.terraform

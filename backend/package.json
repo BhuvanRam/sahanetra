@@ -12,6 +12,7 @@
     "hash-password": "node scripts/hash-password.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
     "cookie-parser": "^1.4.7",
     "express": "^4.21.2",
     "livekit-server-sdk": "^2.15.0"

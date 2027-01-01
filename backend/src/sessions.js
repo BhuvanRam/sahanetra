@@ -34,11 +34,11 @@ export function readSessionToken(secret, token) {
   }
 }
 
-export function sessionCookieOptions() {
+export function sessionCookieOptions(secure = false) {
   return {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: false,
+    secure,
   };
 }
