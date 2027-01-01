@@ -22,7 +22,7 @@ What is visible:
 - The wordmark **Saha** in forest green and **Netra** in gold.
 - The tagline **One shared view for deeper learning**.
 
-The website colors and fonts should match this logo: forest green, gold, a cream background, and a bold rounded sans for the wordmark, with the tagline in a lighter italic. Dark mode keeps the same green and gold accents on a dark background.
+The website colors and fonts should match this logo: forest green, gold, a cream background, and a bold rounded sans for the wordmark, with the tagline in a lighter italic. Light mode uses the cream background. Dark mode uses the forest green from the logo palette as the background, not black, and keeps the same green and gold accents.
 
 Exact hex values are not recorded here. They should be sampled from the logo file and labeled as sampled before they are written into the design or the site theme.
 
@@ -76,6 +76,7 @@ Theme:
 - Dark mode and light mode, with a toggle.
 - The default follows the system preference.
 - Colors and type follow the current logo, as recorded above.
+- Dark mode background is the forest green from the logo palette, not black.
 
 The call screen supports four participants: two teachers and two students. Class pairing stays one teacher with that teacher's one student.
 

@@ -31,8 +31,11 @@ export function friendlyCallError(error: unknown, videoStopped: boolean) {
       ? error.message
       : "Camera or microphone permission was refused.";
   }
-  if (isQuotaError(error) || videoStopped) {
+  if (isQuotaError(error)) {
     return FREE_MINUTES_MESSAGE;
+  }
+  if (videoStopped) {
+    return "The class video could not start. Check the connection and try again.";
   }
   return "The class video could not start. Check the connection and try again.";
 }
