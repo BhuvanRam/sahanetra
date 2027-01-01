@@ -191,14 +191,14 @@ function ClassRoom({
   }, [role, room, session?.token]);
 
   useEffect(() => {
-    const videoStopped =
-      participants.length > 0 &&
-      tracks.filter((track) => track.source === Track.Source.Camera && track.publication)
-        .length === 0;
-    if (videoStopped && room.state === "connected") {
-      setQuotaMessage(FREE_MINUTES_MESSAGE);
-    }
-  }, [participants.length, room.state, tracks]);
+    const cameraLive = tracks.some(
+      (track) =>
+        track.source === Track.Source.Camera &&
+        track.publication &&
+        !track.publication.isMuted,
+    );
+    if (cameraLive) setQuotaMessage("");
+  }, [tracks]);
 
   async function sendChat(event: FormEvent) {
     event.preventDefault();
