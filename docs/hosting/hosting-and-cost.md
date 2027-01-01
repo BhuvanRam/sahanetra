@@ -1,6 +1,6 @@
 # SahaNetra — hosting, HTTPS, domain, and pilot cost
 
-**Status:** Bhuvan's hosting decision, recorded 1 January 2027. Video decision recorded the same day: LiveKit, free Build plan. No load balancer; the ECS backend is reached directly. Nothing was created, bought, or deployed.  
+**Status:** Bhuvan's hosting decision, recorded 1 January 2027. Video decision recorded the same day: LiveKit, free Build plan. For now, no load balancer; the Node backend is reached directly over HTTPS at its public address. Hard requirement: every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. Nothing was created, bought, or deployed.  
 **Date:** 1 January 2027  
 **Spec context:** Draft at `/cursor/stores/self/docs/specs/sahanetra-mvp-spec.md`. Roles are teacher, student, and admin. The call includes screen share, reactions, and chat. A call supports four participants: two teachers and two students. Class pairing stays two teachers, each with one student. Focus loss raises a teacher siren. Meeting summaries are saved. This phase stores no recordings.
 
@@ -10,10 +10,11 @@ Bhuvan decided the hosting shape:
 
 - The frontend stays on AWS Amplify.
 - The Node.js backend runs on ECS. Amplify functions and Lambda are not the backend hosting path.
-- No load balancer. The ECS backend is reached directly. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target.
+- For now, no load balancer. The Node backend is reached directly over HTTPS at its public address. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target.
+- Hard requirement: every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. The IaC covers Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch. Code lands on GitHub, and the pipeline applies Terraform or equivalent to create or update those resources.
 - Park the domain name and Route 53 for now.
 - Keep HTTPS on the Amplify URL until a domain is chosen.
-- Terraform ownership can stay. Domain purchase and Route 53 are deferred.
+- Domain purchase and Route 53 are deferred.
 
 ECS is the chosen backend hosting path. Lambda is not a fallback in this plan. See `/cursor/stores/self/docs/hosting/backend-hosting.md`.
 
@@ -46,26 +47,26 @@ Why this shape:
 
 ECS is always-on. Sizing guidance targets **four concurrent participants**, with CPU and memory headroom for four streams plus screen share. Guidance only, not a purchase: **1 vCPU** and **2 GB** memory on one always-on task. That is above the smallest Fargate task of 0.25 vCPU and 0.5 GB, which is not the target for this call size. Nothing was bought.
 
-An earlier public-list **estimate**, not a purchase: a 1 vCPU / 2 GB Linux/x86 Fargate task left on for a month is on the order of **$36/month** at N. Virginia list rates used in the earlier notes. That figure is an estimate only. Bhuvan decided there is no load balancer. The ECS backend is reached directly. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target.
+An earlier public-list **estimate**, not a purchase: a 1 vCPU / 2 GB Linux/x86 Fargate task left on for a month is on the order of **$36/month** at N. Virginia list rates used in the earlier notes. That figure is an estimate only. Bhuvan decided, for now, there is no load balancer. The Node backend is reached directly over HTTPS at its public address. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target.
 
 Do not use CloudFront’s $0 flat-rate plan as the store for focus-loss summaries. That plan is a CDN allowance. Summaries belong in the application store, with access limited to the teacher at the end of class and to admin afterwards.
 
 ## 2. Where the code lives, and CI/CD to AWS
 
-Yes: keep the code in a **Git repository**, and deploy to AWS from that repository. Create the repository only after the spec is approved.
+Hard requirement: every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. The IaC covers Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch. Code lands on GitHub, and the pipeline applies Terraform or equivalent to create or update those resources. Nothing here was created or deployed.
 
-Placement fact only: this project has **no repository yet**. The owner already has GitHub (account `BhuvanRam`) and Origin (namespace `bhuvan-ram`). Current Amplify docs connect a deploy to **GitHub or GitLab**. They do not list Origin as a Git source. Origin CI can assume an AWS role with short-lived OIDC credentials, so an Origin-hosted repo can still deploy to AWS. For Amplify’s built-in “push to deploy” path, **GitHub is the practical host**. No repository was created for this note.
+The owner already has GitHub (account `BhuvanRam`) and Origin (namespace `bhuvan-ram`). Current Amplify docs connect a deploy to **GitHub or GitLab**. They do not list Origin as a Git source. The required deploy path is GitHub CI/CD.
 
-Intended flow, once a repo exists:
+Intended flow:
 
-1. Push to the production branch (for example `main`).
-2. Amplify builds the frontend in the AWS account.
-3. A successful frontend build replaces the live site. Other branches can deploy to a preview URL.
-4. The Node.js backend is built as a container image and deployed to the ECS service. Terraform owns the ECS resources.
+1. Code lands on GitHub, on the production branch (for example `main`).
+2. GitHub CI/CD applies Terraform or equivalent, which creates or updates Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch.
+3. Amplify builds the frontend in the AWS account. A successful frontend build replaces the live site. Other branches can deploy to a preview URL.
+4. The Node.js backend is built as a container image and deployed to the ECS Fargate service. The pipeline owns that apply. For now, there is no load balancer, and the Node backend is reached directly over HTTPS at its public address.
 5. Call secrets (LiveKit API key and secret) stay in AWS Secrets Manager or Parameter Store. They are not committed, and they are not in Amplify environment variables the browser can read.
 6. Pull requests can get a frontend preview deploy. Production deploy stays tied to the production branch.
 
-Tests can run in the same build, or in GitHub Actions before the deploy. GitHub Actions on a private repo draws on the plan’s included compute. A pilot-sized build should stay inside that allowance. A separate AWS CodePipeline is optional: one V1 pipeline is free each month, and V2 includes 100 action-minutes.
+Tests can run in the same build, or in GitHub Actions before the deploy. GitHub Actions on a private repo draws on the plan’s included compute. A pilot-sized build should stay inside that allowance. A separate AWS CodePipeline is optional: one V1 pipeline is free each month, and V2 includes 100 action-minutes. Spacelift is not used.
 
 ## 3. HTTPS and domain, high level
 
@@ -89,7 +90,7 @@ Pilot assumption used here: a few classes a week, a call that supports four part
 | --- | --- | --- | --- |
 | Amplify Basic (frontend hosting and CDN) | $0/month while usage stays inside the plan | Free plan; pauses at the allowance | [Amplify pricing](https://aws.amazon.com/amplify/pricing/) |
 | Public HTTPS certificate | $0 | Free with ACM on Amplify | [ACM pricing](https://aws.amazon.com/certificate-manager/pricing/) |
-| ECS backend | Always-on. Guidance, not a purchase: 1 vCPU and 2 GB for four concurrent participants, with headroom for four streams plus screen share. List-price estimate only: about $36/month for that task. No load balancer; the ECS backend is reached directly, and that address must still use HTTPS because the Amplify rewrite requires an HTTPS target | Paid | [Fargate pricing](https://aws.amazon.com/fargate/pricing/) |
+| ECS backend | Always-on. Guidance, not a purchase: 1 vCPU and 2 GB for four concurrent participants, with headroom for four streams plus screen share. List-price estimate only: about $36/month for that task. For now, no load balancer; the Node backend is reached directly over HTTPS at its public address, and that address must still use HTTPS because the Amplify rewrite requires an HTTPS target | Paid | [Fargate pricing](https://aws.amazon.com/fargate/pricing/) |
 | Route 53 hosted zone, if DNS is later on Route 53 | Deferred; $0.50/month if used | Paid; not in the current pilot bill | [Route 53 pricing](https://aws.amazon.com/route53/pricing/) |
 | `.com` on Route 53 | Deferred; $16/year to register or renew (about $1.33/month) if that domain is chosen later | Paid; credits do not apply; not in the current pilot bill | AWS Route 53 domain price list, `.com` row $16.00; also listed as $16 flat on 31 Dec 2026 at [registrarprices.com](https://registrarprices.com/tld/com) |
 | Cheaper `.com` registrars | Deferred; about $11–$12/year if a domain is chosen later | Paid; not in the current pilot bill | Same comparison, checked 1 Jan 2027: Cloudflare $11.17, Porkbun $11.81 |
@@ -108,10 +109,9 @@ If the pilot later exceeds Amplify Basic, Pro is **$20/month**. That is a later-
 
 Wait on all of the following until the draft’s open items are decided, especially admin login, how long summaries are kept, and whether the teacher can reopen saved summaries:
 
-- Creating the AWS account resources, the Amplify app, the ECS service, or the summaries bucket
+- Creating the AWS account resources, the Amplify app, the ECS Fargate service, the public address, the summaries bucket, secrets, or CloudWatch
 - Choosing a domain, buying `sahanetra.com` or any other domain, and creating Route 53. These stay parked until a domain is chosen.
-- Creating the Git repository and connecting CI/CD
-- Choosing GitHub versus Origin as the permanent host (GitHub is only the easier Amplify connection today)
+- Connecting GitHub CI/CD so the pipeline can apply Terraform or equivalent
 - Turning on Cognito or any admin password flow
 - Setting summary retention, backups, and who may delete a saved summary
 - Creating a LiveKit Cloud project, and watching that proof-of-concept use stays inside the free 5,000 participant minutes
