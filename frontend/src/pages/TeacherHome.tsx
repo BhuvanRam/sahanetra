@@ -23,7 +23,7 @@ import {
   startClass,
 } from "@/lib/api";
 import { studentJoinUrl } from "@/lib/meeting";
-import { clearSession, readSession, writeSession, type Session } from "@/lib/session";
+import { clearSession, patchSession, readSession, writeSession, type Session } from "@/lib/session";
 
 export function TeacherHome() {
   const navigate = useNavigate();
@@ -44,12 +44,16 @@ export function TeacherHome() {
       .then((payload) => {
         const meeting = payload?.meeting as Record<string, unknown> | null;
         if (!meeting) return;
-        if (typeof meeting.meetingCode === "string") setCode(meeting.meetingCode);
+        if (typeof meeting.meetingCode === "string") {
+          setCode(meeting.meetingCode);
+          patchSession({ meetingCode: meeting.meetingCode });
+        }
         if (typeof meeting.studentJoinPath === "string") {
           setJoinPath(meeting.studentJoinPath);
         }
         if (typeof payload?.alias === "string" && payload.alias) {
           setAlias(payload.alias);
+          patchSession({ alias: payload.alias });
         }
       })
       .catch(() => undefined);

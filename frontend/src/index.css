@@ -28,7 +28,8 @@
   }
 
   .dark {
-    --background: 150 30% 8%;
+    /* Logo forest green #014423, not black. */
+    --background: 150 97% 14%;
     --foreground: 43 40% 94%;
     --card: 150 24% 12%;
     --card-foreground: 43 40% 94%;

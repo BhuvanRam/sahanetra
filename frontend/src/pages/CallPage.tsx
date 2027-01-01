@@ -48,6 +48,7 @@ function ClassRoom({
   const room = useRoomContext();
   const navigate = useNavigate();
   const participants = useParticipants();
+  const [connection, setConnection] = useState(room.state);
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -61,6 +62,15 @@ function ClassRoom({
   const [reaction, setReaction] = useState("");
   const [quotaMessage, setQuotaMessage] = useState("");
   const session = readSession();
+
+  useEffect(() => {
+    const sync = () => setConnection(room.state);
+    sync();
+    room.on("connectionStateChanged", sync);
+    return () => {
+      room.off("connectionStateChanged", sync);
+    };
+  }, [room]);
 
   useEffect(() => {
     const onData = (payload: Uint8Array) => {
@@ -234,6 +244,9 @@ function ClassRoom({
             <ParticipantTile />
           </GridLayout>
           <p className="text-xs text-cream/70">
+            {connection === "connected"
+              ? "Connected to the class call."
+              : "Connecting to the class call…"}{" "}
             {participants.length} of 4 participants in this class.
           </p>
         </div>
@@ -309,7 +322,7 @@ function ClassRoom({
 
 export function CallPage() {
   const navigate = useNavigate();
-  const session = readSession();
+  const [session] = useState(readSession);
   const [token, setToken] = useState<TokenResult | null>(null);
   const [error, setError] = useState("");
   const [configError, setConfigError] = useState(false);
@@ -331,9 +344,13 @@ export function CallPage() {
     if (role === "teacher") {
       void unlockSirenAudio();
     }
+    let cancelled = false;
     requestCallToken(session.token, session.meetingCode)
-      .then(setToken)
+      .then((result) => {
+        if (!cancelled) setToken(result);
+      })
       .catch((err) => {
+        if (cancelled) return;
         const message = friendlyApiMessage(err);
         if (err && typeof err === "object" && "code" in err && err.code === "livekit_not_configured") {
           setConfigError(true);
@@ -347,6 +364,9 @@ export function CallPage() {
         }
         setError(message || friendlyCallError(err, false));
       });
+    return () => {
+      cancelled = true;
+    };
   }, [navigate, role, session]);
 
   const homeTo = role === "student" ? `/join/${session?.joinToken || ""}` : "/";

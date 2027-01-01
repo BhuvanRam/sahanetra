@@ -249,6 +249,6 @@ The React frontend uses this UI stack:
 
 The app supports dark mode and light mode, built on the shadcn base, which has built-in dark mode via Tailwind. Users can toggle themes. The default follows the system preference.
 
-Color and type follow the current logo: forest green, gold, a cream background, a bold rounded sans wordmark, and a lighter italic tagline. Dark mode keeps the same green and gold accents on a dark background. The free-minutes error in section 4 uses shadcn components and the same forest green and gold. Details are in [`docs/design/sahanetra-design.md`](/cursor/stores/self/docs/design/sahanetra-design.md). The logo file is [`docs/design/media/sahanetra-logo.jpg`](/cursor/stores/self/docs/design/media/sahanetra-logo.jpg).
+Color and type follow the current logo: forest green, gold, a cream background, a bold rounded sans wordmark, and a lighter italic tagline. Light mode uses the cream background. Dark mode uses the forest green from the logo palette as the background, not black, and keeps the same green and gold accents. The free-minutes error in section 4 uses shadcn components and the same forest green and gold. Details are in [`docs/design/sahanetra-design.md`](/cursor/stores/self/docs/design/sahanetra-design.md). The logo file is [`docs/design/media/sahanetra-logo.jpg`](/cursor/stores/self/docs/design/media/sahanetra-logo.jpg).
 
 Ant Design and Material UI are not part of the stack.
