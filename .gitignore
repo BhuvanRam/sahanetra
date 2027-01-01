@@ -1,0 +1,13 @@
+# Local secret stores and credential files. Never commit these.
+backend/.local/
+backend/.local/secrets/
+.local/
+credentials.json
+credentials.local.json
+**/credentials.json
+**/*credentials*.json
+**/*credentials*.env
+.env
+.env.*
+!.env.example
+!backend/.env.example
