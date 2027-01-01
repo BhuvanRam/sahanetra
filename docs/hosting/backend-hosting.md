@@ -1,12 +1,12 @@
 # SahaNetra — where the Node.js backend should run
 
-**Status:** Chosen path recorded 1 January 2027. The Node.js backend runs on ECS. For now, no load balancer; the Node backend is reached directly over HTTPS at its public address. Amplify functions and Lambda are not the backend hosting path. Nothing was created, bought, or deployed.  
+**Status:** Chosen path recorded 1 January 2027. The Node.js backend runs on ECS. For now, no load balancer; the Node backend is reached directly over HTTPS at its public address. Hard requirement: every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. Amplify functions and Lambda are not the backend hosting path. Nothing was created, bought, or deployed.  
 **Date:** 1 January 2027  
-**Spec context:** Draft at `/cursor/stores/self/docs/specs/sahanetra-mvp-spec.md`, sections 12 and 13. Frontend is React. Backend is Node.js. Cloud is AWS. Terraform owns every AWS resource, including the Amplify app and the ECS backend. Domain purchase and Route 53 are deferred. The pilot is two teachers, each with one student. A call supports four participants: two teachers and two students. Summaries are stored in S3. The backend must handle login, call-token minting, and summary reads.
+**Spec context:** Draft at `/cursor/stores/self/docs/specs/sahanetra-mvp-spec.md`, sections 12 and 13. Frontend is React. Backend is Node.js. Cloud is AWS. Every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. The IaC covers Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch. Domain purchase and Route 53 are deferred. The pilot is two teachers, each with one student. A call supports four participants: two teachers and two students. Summaries are stored in S3. The backend must handle login, call-token minting, and summary reads.
 
 ## Direction note
 
-Bhuvan's hosting decision: the frontend stays on AWS Amplify. The Node.js backend runs on ECS. For now, there is no load balancer. The Node backend is reached directly over HTTPS at its public address. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target. The domain name and Route 53 are parked. HTTPS stays on the Amplify URL until a domain is chosen. Terraform ownership can stay.
+Bhuvan's hosting decision: the frontend stays on AWS Amplify. The Node.js backend runs on ECS. For now, there is no load balancer. The Node backend is reached directly over HTTPS at its public address. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target. Hard requirement: every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. The IaC covers Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch. Code lands on GitHub, and the pipeline applies Terraform or equivalent to create or update those resources. The domain name and Route 53 are parked. HTTPS stays on the Amplify URL until a domain is chosen.
 
 ECS is the chosen backend hosting path. The API is a Node.js server on ECS. It does not run as Amplify functions and it does not run on Lambda.
 
@@ -100,7 +100,7 @@ Browser
             -> S3                   private summaries bucket
 ```
 
-Amplify Hosting serves the React build. HTTPS stays on the Amplify URL until a domain is chosen. Terraform defines that app, the ECS service, the IAM roles, the secrets, and the S3 bucket.
+Amplify Hosting serves the React build. HTTPS stays on the Amplify URL until a domain is chosen. Infrastructure as Code defines Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch. GitHub CI/CD applies that code. Spacelift is not used.
 
 The ECS task role can read the secrets and read the summaries prefix. If the same process writes summaries at the end of class, add `s3:PutObject` on that prefix only. The bucket stays private. Block public access. Teachers and admin receive summary text only through the API, after the Node.js process has checked the session.
 
@@ -135,7 +135,9 @@ Students use the same `/api/token` path. The join link carries no role in the qu
 
 ## How Terraform defines the chosen hosting
 
-Use the HashiCorp AWS provider. The resources below are the infrastructure. Application code still has to be built and supplied. This note does not create any of them. The 1 vCPU and 2 GB figures are guidance, not a purchase.
+Hard requirement: every AWS resource is created by Infrastructure as Code, and deployment happens through GitHub CI/CD. No Spacelift. The IaC covers Amplify, ECS Fargate, the public address, S3, secrets, and CloudWatch. Code lands on GitHub, and the pipeline applies Terraform or equivalent to create or update those resources.
+
+Use the HashiCorp AWS provider, or equivalent Infrastructure as Code. The resources below are the infrastructure. Application code still has to be built and supplied. This note does not create any of them. The 1 vCPU and 2 GB figures are guidance, not a purchase.
 
 **Amplify Hosting app.** `aws_amplify_app` with `platform = "WEB"`, a React build spec whose artifact directory is the static build output, the Git repository once it exists, and the two `custom_rule` blocks above. Add `aws_amplify_branch` for the production branch and `aws_amplify_domain_association` for the custom domain after that domain exists. The provider docs already show a reverse-proxy `custom_rule` for `/api/<*>`. See [`aws_amplify_app`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/amplify_app).
 
@@ -143,7 +145,9 @@ Use the HashiCorp AWS provider. The resources below are the infrastructure. Appl
 
 **Summaries and secrets.** `aws_s3_bucket`, `aws_s3_bucket_public_access_block`, encryption, and a bucket policy that denies non-TLS access. `aws_ssm_parameter` with `type = "SecureString"` for the LiveKit secret, the session secret, and the password hashes. Standard parameters have no Parameter Store charge. Terraform can create the parameter names. The secret values should be written outside the committed Terraform files. Secrets Manager is the alternative if rotation or tighter secret auditing is wanted later; it is $0.40 per secret per month.
 
-**Who updates the Node.js image.** Terraform owns the ECS resources. A later code change can publish a new image and roll the ECS service. The Amplify app, IAM, S3, and secrets stay in Terraform. The React deploy stays on the Amplify app.
+**CloudWatch.** Infrastructure as Code also covers CloudWatch for the ECS Fargate backend. This note does not create those resources.
+
+**Who updates the Node.js image.** Code lands on GitHub. GitHub CI/CD applies Terraform or equivalent, which creates or updates the ECS Fargate resources. A later code change can publish a new image and roll the ECS Fargate service through that pipeline. The Amplify app, IAM, the public address, S3, secrets, and CloudWatch stay in Infrastructure as Code. Spacelift is not used. The React deploy stays on the Amplify app.
 
 Place the ECS service and the bucket in one Region. The Amplify rewrite only needs the direct HTTPS public address of the ECS service.
 
@@ -164,7 +168,7 @@ An earlier note recommended Lambda behind an HTTP API as a fallback if Amplify c
 
 ## What can wait
 
-Do not create the ECS service, the bucket, or the Amplify app until the spec is approved and a repository exists. Domain purchase, Route 53, and the custom-domain association are deferred. HTTPS stays on the Amplify URL until a domain is chosen. Buying an ECS task at the 1 vCPU and 2 GB guidance size can wait until that setup is approved.
+Do not create the ECS Fargate service, the public address, the bucket, secrets, CloudWatch, or the Amplify app until the spec is approved. When those resources are created, GitHub CI/CD applies Terraform or equivalent. Spacelift is not used. Domain purchase, Route 53, and the custom-domain association are deferred. HTTPS stays on the Amplify URL until a domain is chosen. Buying an ECS task at the 1 vCPU and 2 GB guidance size can wait until that setup is approved.
 
 ## Sources
 
