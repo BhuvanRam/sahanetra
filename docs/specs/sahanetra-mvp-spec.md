@@ -252,3 +252,41 @@ The app supports dark mode and light mode, built on the shadcn base, which has b
 Color and type follow the current logo: forest green, gold, a cream background, a bold rounded sans wordmark, and a lighter italic tagline. Dark mode keeps the same green and gold accents on a dark background. The free-minutes error in section 4 uses shadcn components and the same forest green and gold. Details are in [`docs/design/sahanetra-design.md`](/cursor/stores/self/docs/design/sahanetra-design.md). The logo file is [`docs/design/media/sahanetra-logo.jpg`](/cursor/stores/self/docs/design/media/sahanetra-logo.jpg).
 
 Ant Design and Material UI are not part of the stack.
+
+---
+
+## 15. Decided MVP choices
+
+These eight items are decided. They follow the rules already written above and do not reopen them.
+
+### Host access
+
+**Decided.** The teacher signs in with the provided username and password, then sets a session alias. Students never use the teacher landing page. Admin uses the single admin username and password. No Google sign-in.
+
+### Room URLs
+
+**Decided.** The teacher shares one student join URL. The daily meeting code is 9 characters in three groups of three, Meet style. The URL carries the join token, not a role in the query string.
+
+### In-call chat
+
+**Decided.** Text chat is available to teacher and student during the class. Chat is not recorded. Messages are not stored after the class ends.
+
+### Focus state machine
+
+**Decided.** The states are focused, then away. Away starts when the class tab loses focus. After more than 10 seconds away, the student is out of focus. Returning to the tab resets to focused. Screen-share tab switches and permission or picker dialogs are not focus loss.
+
+### Focus message contract
+
+**Decided.** The student client reports focus and away with timestamps. The backend records the student, the state, and the time. The teacher sees which student is out of focus. After more than 10 seconds, the teacher hears the 10-second siren. The siren cannot be muted.
+
+### Session end
+
+**Decided.** Only the teacher End Class ends the class for everyone. A student closing the browser ends only that student session. A teacher who closes the browser can resume from the landing page. Admin has no End Class button.
+
+### Consent
+
+**Decided.** Before join, the student must acknowledge the consent notice. The class is not recorded. The siren waits 10 seconds. Focus monitoring is disclosed.
+
+### Pilot metrics
+
+**Decided.** Count focus-loss events longer than 10 seconds, siren plays, class duration, and whether the class ended by teacher End Class. Do not count screen-share switches or permission dialogs as focus loss. Store these in the meeting summary.
