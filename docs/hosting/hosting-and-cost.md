@@ -1,6 +1,6 @@
 # SahaNetra — hosting, HTTPS, domain, and pilot cost
 
-**Status:** Bhuvan's hosting decision, recorded 1 January 2027. Video decision recorded the same day: LiveKit, free Build plan. Nothing was created, bought, or deployed.  
+**Status:** Bhuvan's hosting decision, recorded 1 January 2027. Video decision recorded the same day: LiveKit, free Build plan. No load balancer; the ECS backend is reached directly. Nothing was created, bought, or deployed.  
 **Date:** 1 January 2027  
 **Spec context:** Draft at `/cursor/stores/self/docs/specs/sahanetra-mvp-spec.md`. Roles are teacher, student, and admin. The call includes screen share, reactions, and chat. A call supports four participants: two teachers and two students. Class pairing stays two teachers, each with one student. Focus loss raises a teacher siren. Meeting summaries are saved. This phase stores no recordings.
 
@@ -10,6 +10,7 @@ Bhuvan decided the hosting shape:
 
 - The frontend stays on AWS Amplify.
 - The Node.js backend runs on ECS. Amplify functions and Lambda are not the backend hosting path.
+- No load balancer. The ECS backend is reached directly. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target.
 - Park the domain name and Route 53 for now.
 - Keep HTTPS on the Amplify URL until a domain is chosen.
 - Terraform ownership can stay. Domain purchase and Route 53 are deferred.
@@ -45,7 +46,7 @@ Why this shape:
 
 ECS is always-on. Sizing guidance targets **four concurrent participants**, with CPU and memory headroom for four streams plus screen share. Guidance only, not a purchase: **1 vCPU** and **2 GB** memory on one always-on task. That is above the smallest Fargate task of 0.25 vCPU and 0.5 GB, which is not the target for this call size. Nothing was bought.
 
-An earlier public-list **estimate**, not a purchase: a 1 vCPU / 2 GB Linux/x86 Fargate task left on for a month is on the order of **$36/month** at N. Virginia list rates used in the earlier notes. An Application Load Balancer, if one sits in front of that service, was about **$16/month** plus capacity-unit charges. Those figures are estimates only.
+An earlier public-list **estimate**, not a purchase: a 1 vCPU / 2 GB Linux/x86 Fargate task left on for a month is on the order of **$36/month** at N. Virginia list rates used in the earlier notes. That figure is an estimate only. Bhuvan decided there is no load balancer. The ECS backend is reached directly. The direct ECS address must still use HTTPS, because the Amplify rewrite requires an HTTPS target.
 
 Do not use CloudFront’s $0 flat-rate plan as the store for focus-loss summaries. That plan is a CDN allowance. Summaries belong in the application store, with access limited to the teacher at the end of class and to admin afterwards.
 
@@ -87,8 +88,8 @@ Pilot assumption used here: a few classes a week, a call that supports four part
 | Item | Small-pilot estimate | Free or paid | Source |
 | --- | --- | --- | --- |
 | Amplify Basic (frontend hosting and CDN) | $0/month while usage stays inside the plan | Free plan; pauses at the allowance | [Amplify pricing](https://aws.amazon.com/amplify/pricing/) |
-| Public HTTPS certificate | $0 | Free with ACM on Amplify, CloudFront, or a load balancer | [ACM pricing](https://aws.amazon.com/certificate-manager/pricing/) |
-| ECS backend | Always-on. Guidance, not a purchase: 1 vCPU and 2 GB for four concurrent participants, with headroom for four streams plus screen share. List-price estimate only: about $36/month for that task, and about $16/month if an Application Load Balancer is used | Paid | [Fargate pricing](https://aws.amazon.com/fargate/pricing/), [Elastic Load Balancing pricing](https://aws.amazon.com/elasticloadbalancing/pricing/) |
+| Public HTTPS certificate | $0 | Free with ACM on Amplify | [ACM pricing](https://aws.amazon.com/certificate-manager/pricing/) |
+| ECS backend | Always-on. Guidance, not a purchase: 1 vCPU and 2 GB for four concurrent participants, with headroom for four streams plus screen share. List-price estimate only: about $36/month for that task. No load balancer; the ECS backend is reached directly, and that address must still use HTTPS because the Amplify rewrite requires an HTTPS target | Paid | [Fargate pricing](https://aws.amazon.com/fargate/pricing/) |
 | Route 53 hosted zone, if DNS is later on Route 53 | Deferred; $0.50/month if used | Paid; not in the current pilot bill | [Route 53 pricing](https://aws.amazon.com/route53/pricing/) |
 | `.com` on Route 53 | Deferred; $16/year to register or renew (about $1.33/month) if that domain is chosen later | Paid; credits do not apply; not in the current pilot bill | AWS Route 53 domain price list, `.com` row $16.00; also listed as $16 flat on 31 Dec 2026 at [registrarprices.com](https://registrarprices.com/tld/com) |
 | Cheaper `.com` registrars | Deferred; about $11–$12/year if a domain is chosen later | Paid; not in the current pilot bill | Same comparison, checked 1 Jan 2027: Cloudflare $11.17, Porkbun $11.81 |
@@ -114,7 +115,7 @@ Wait on all of the following until the draft’s open items are decided, especia
 - Turning on Cognito or any admin password flow
 - Setting summary retention, backups, and who may delete a saved summary
 - Creating a LiveKit Cloud project, and watching that proof-of-concept use stays inside the free 5,000 participant minutes
-- Buying or creating an ECS task at the guidance size of 1 vCPU and 2 GB, and deciding whether a load balancer is required
+- Buying or creating an ECS task at the guidance size of 1 vCPU and 2 GB
 - App Runner, Elastic Beanstalk, EC2, WAF beyond what Amplify Basic already includes, and a multi-account setup
 
 The product spec records this hosting decision in section 13. It does not need file names, secret names, or a deploy script in the product spec.
